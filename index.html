@@ -27,10 +27,7 @@ dialog::backdrop{background:#0008}.menu-title{padding:18px 18px 8px;font-size:18
 </style>
 </head>
 <body>
-<header><h1 id="title">장교조 서버</h1><p class="hint">일반 터치: 채널 입장 · 길게 누르기: 팝업 메뉴 · 보이스오버 한 손가락 세 번 탭: 팝업 메뉴</p></header>
-<section id="swipeTests" aria-label="아래로 쓸기 메뉴 시험" style="padding:12px"><h2>아래로 쓸기 메뉴 시험</h2><p>첫째는 새 웹 표준 후보 방식, 둘째는 슬라이더 우회 방식입니다.</p><button id="ariaChannel" class="channel" aria-actions="actShare actMine actDelete actForward">공지사항 채널, 아래로 쓸기 메뉴 시험 1</button><div><button id="actShare">공유</button><button id="actMine">나에게</button><button id="actDelete">삭제</button><button id="actForward">전달</button></div><div id="sliderChannel" class="channel" role="slider" tabindex="0" aria-label="공지사항 채널, 아래로 쓸기 메뉴 시험 2" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" aria-valuetext="공유"><span class="hash">#</span><span>공지사항</span><span class="unread">2</span></div>
-<div id="sliderChannel3" class="channel" role="slider" aria-roledescription="버튼" tabindex="0" aria-label="공지사항 채널, 아래로 쓸기 메뉴 시험 3" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" aria-valuetext="공유"><span class="hash">#</span><span>공지사항</span><span class="unread">2</span></div>
-<div id="sliderChannel4" class="channel" role="slider" tabindex="0" aria-label="공지사항 채널, 아래로 쓸기 메뉴 시험 4" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" aria-valuetext=""><span class="hash">#</span><span>공지사항</span><span class="unread">2</span></div></section>
+<header><h1 id="title">장교조 서버</h1><p class="hint">일반 터치: 채널 입장 · 길게 누르기: 팝업 메뉴 · 보이스오버 아래로 쓸기: 메뉴 선택</p></header>
 <main id="list" aria-label="채널 목록"></main>
 <section id="room" aria-label="채널 화면"><button class="back" id="back">채널 목록으로</button><h2 id="roomTitle"></h2><div class="message"><span class="author">프로토타입</span><br>채널에 입장했습니다. 목록으로 돌아가 길게 누르기와 보이스오버 세 번 탭을 시험해 보세요.</div></section>
 <dialog id="menu" aria-labelledby="menuTitle"><div class="menu-title" id="menuTitle"></div><div class="menu" id="menuItems"></div></dialog>
@@ -51,8 +48,14 @@ menu.addEventListener('cancel',()=>setTimeout(()=>lastFocus?.focus(),0));
 let lastCategory='';
 for(const [cat,name,unread] of channels){
  if(cat!==lastCategory){const h=document.createElement('div');h.className='category';h.textContent=cat;list.append(h);lastCategory=cat}
- const b=document.createElement('button');b.className='channel';b.innerHTML=`<span class="hash">#</span><span>${name}</span>${unread?`<span class="unread">${unread}</span>`:''}`;
- b.setAttribute('aria-label',`${name} 채널. 일반 활성화하면 입장하고, 길게 누르기 또는 보이스오버 세 번 탭하면 채널 메뉴가 열립니다.`);
+ const b=document.createElement('div');b.className='channel';b.tabIndex=0;b.setAttribute('role','slider');b.innerHTML=`<span class="hash">#</span><span>${name}</span>${unread?`<span class="unread">${unread}</span>`:''}`;
+ const menuActions=['활성화 기본설정','닫기','읽음으로 표시','알림 설정','채널 고정','채널 이름 복사','채널 링크 복사','채널 설정','채널 삭제'];
+ let actionIndex=0;
+ b.setAttribute('aria-label',`${name} 채널`);
+ b.setAttribute('aria-valuemin','0');b.setAttribute('aria-valuemax',String(menuActions.length-1));b.setAttribute('aria-valuenow','0');b.setAttribute('aria-valuetext','버튼');
+ const setAction=i=>{actionIndex=(i+menuActions.length)%menuActions.length;b.setAttribute('aria-valuenow',String(actionIndex));b.setAttribute('aria-valuetext',menuActions[actionIndex])};
+ b.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();setAction(actionIndex+1)}if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();setAction(actionIndex-1)}if(e.key==='Enter'||e.key===' '){e.preventDefault();b.click()}});
+ b.addEventListener('blur',()=>{actionIndex=0;b.setAttribute('aria-valuenow','0');b.setAttribute('aria-valuetext','버튼')});
  let timer=null,startX=0,startY=0,longPressed=false,clicks=[],activateTimer=null;
  b.addEventListener('pointerdown',e=>{longPressed=false;startX=e.clientX;startY=e.clientY;clearTimeout(timer);timer=setTimeout(()=>{longPressed=true;openMenu(name,b)},500)});
  const cancel=()=>clearTimeout(timer);
@@ -60,57 +63,10 @@ for(const [cat,name,unread] of channels){
  b.addEventListener('pointerup',cancel);b.addEventListener('pointercancel',cancel);b.addEventListener('contextmenu',e=>{e.preventDefault();openMenu(name,b)});
  b.addEventListener('click',e=>{
    if(longPressed){longPressed=false;return}
-   openRoom(name);
+   if(actionIndex===0)openRoom(name);else say(name+' 채널: '+menuActions[actionIndex]+' 선택됨 (가상 메뉴)');
  });
  list.append(b);
 }
-for(const id of ['actShare','actMine','actDelete','actForward']){const el=document.getElementById(id);el.onclick=()=>say(el.textContent+' 선택됨')}
-const actions=['활성화 기본설정','공유','나에게','삭제','전달'];
-for(const id of ['sliderChannel','sliderChannel3','sliderChannel4']){const slider=document.getElementById(id);let actionIndex=0;
-function setAction(i){actionIndex=(i+actions.length)%actions.length;slider.setAttribute('aria-valuenow',actionIndex);slider.setAttribute('aria-valuetext',actions[actionIndex])}
-slider.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();setAction(actionIndex+1)}if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();setAction(actionIndex-1)}});
-slider.addEventListener('click',()=>{if(actionIndex===0)openRoom('공지사항');else say(actions[actionIndex]+' 선택됨')});slider.addEventListener('blur',()=>{actionIndex=0;slider.setAttribute('aria-valuenow','0');slider.setAttribute('aria-valuetext','')})}
-const variants=[
-['sliderChannel5','시험 5, 처음 값 공백',{valuetext:' '}],
-['sliderChannel6','시험 6, 처음 값 채널명',{valuetext:'공지사항 채널'}],
-['sliderChannel7','시험 7, 처음 값 활성화 기본설정',{valuetext:'활성화 기본설정'}],
-['sliderChannel8','시험 8, 숫자 입력칸 방식',{role:'spinbutton',valuetext:''}],
-['sliderChannel9','시험 9, 세로 슬라이더',{valuetext:'',orientation:'vertical'}],
-['sliderChannel10','시험 10, 종류 설명 비움',{valuetext:'',roledescription:''}],
-['sliderChannel11','시험 11, 처음 값 메뉴',{valuetext:'메뉴'}],
-['sliderChannel12','시험 12, 처음 값 없음 표시',{valuetext:'없음'}]
-];
-for(const [id,label,opt] of variants){const d=document.createElement('div');d.id=id;d.className='channel';d.tabIndex=0;d.setAttribute('role',opt.role||'slider');d.setAttribute('aria-label','공지사항 채널, 아래로 쓸기 메뉴 '+label);d.setAttribute('aria-valuemin','0');d.setAttribute('aria-valuemax','4');d.setAttribute('aria-valuenow','0');d.setAttribute('aria-valuetext',opt.valuetext);if(opt.orientation)d.setAttribute('aria-orientation',opt.orientation);if('roledescription' in opt)d.setAttribute('aria-roledescription',opt.roledescription);d.innerHTML='<span class="hash">#</span><span>공지사항</span><span class="unread">2</span>';document.getElementById('swipeTests').append(d);let actionIndex=0;function setAction(i){actionIndex=(i+actions.length)%actions.length;d.setAttribute('aria-valuenow',actionIndex);d.setAttribute('aria-valuetext',actions[actionIndex])}d.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();setAction(actionIndex+1)}if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();setAction(actionIndex-1)}});d.addEventListener('click',()=>{if(actionIndex===0)openRoom('공지사항');else say(actions[actionIndex]+' 선택됨')});d.addEventListener('blur',()=>{actionIndex=0;d.setAttribute('aria-valuenow','0');d.setAttribute('aria-valuetext',opt.valuetext)})}
-const variants2=[
-['sliderChannel13','시험 13, 스크롤 막대 방식',{role:'scrollbar',valuetext:''}],
-['sliderChannel14','시험 14, 측정값 방식',{role:'meter',valuetext:''}],
-['sliderChannel15','시험 15, 진행 막대 방식',{role:'progressbar',valuetext:''}],
-['sliderChannel16','시험 16, 버튼에 값 붙임',{role:'button',valuetext:''}],
-['sliderChannel17','시험 17, 링크에 값 붙임',{role:'link',valuetext:''}],
-['sliderChannel18','시험 18, 읽기 전용 슬라이더',{valuetext:'',readonly:'true'}],
-['sliderChannel19','시험 19, 종류 설명 메뉴',{valuetext:'',roledescription:'메뉴'}],
-['sliderChannel20','시험 20, 종류 설명 버튼과 값 비움',{valuetext:'',roledescription:'버튼'}]
-];
-for(const [id,label,opt] of variants2){const d=document.createElement('div');d.id=id;d.className='channel';d.tabIndex=0;d.setAttribute('role',opt.role||'slider');d.setAttribute('aria-label','공지사항 채널, 아래로 쓸기 메뉴 '+label);d.setAttribute('aria-valuemin','0');d.setAttribute('aria-valuemax','4');d.setAttribute('aria-valuenow','0');d.setAttribute('aria-valuetext',opt.valuetext);if(opt.readonly)d.setAttribute('aria-readonly',opt.readonly);if(opt.roledescription)d.setAttribute('aria-roledescription',opt.roledescription);d.innerHTML='<span class="hash">#</span><span>공지사항</span><span class="unread">2</span>';document.getElementById('swipeTests').append(d);let actionIndex=0;function setAction(i){actionIndex=(i+actions.length)%actions.length;d.setAttribute('aria-valuenow',actionIndex);d.setAttribute('aria-valuetext',actions[actionIndex])}d.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();setAction(actionIndex+1)}if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();setAction(actionIndex-1)}});d.addEventListener('click',()=>{if(actionIndex===0)openRoom('공지사항');else say(actions[actionIndex]+' 선택됨')});d.addEventListener('blur',()=>{actionIndex=0;d.setAttribute('aria-valuenow','0');d.setAttribute('aria-valuetext',opt.valuetext)})}
-const variants3=[
-['sliderChannel21','시험 21, 전각 공백','\u3000'],
-['sliderChannel22','시험 22, 줄바꿈 없는 공백','\u00a0'],
-['sliderChannel23','시험 23, 너비 없는 공백','\u200b'],
-['sliderChannel24','시험 24, 바이트 순서 표시 문자','\ufeff'],
-['sliderChannel25','시험 25, 단어 연결 문자','\u2060'],
-['sliderChannel26','시험 26, 탭 문자','\t'],
-['sliderChannel27','시험 27, 줄바꿈 문자','\n'],
-['sliderChannel28','시험 28, 전각 공백 두 개','\u3000\u3000']
-];
-for(const [id,label,initial] of variants3){const d=document.createElement('div');d.id=id;d.className='channel';d.tabIndex=0;d.setAttribute('role','slider');d.setAttribute('aria-label','공지사항 채널, 아래로 쓸기 메뉴 '+label);d.setAttribute('aria-valuemin','0');d.setAttribute('aria-valuemax','4');d.setAttribute('aria-valuenow','0');d.setAttribute('aria-valuetext',initial);d.innerHTML='<span class="hash">#</span><span>공지사항</span><span class="unread">2</span>';document.getElementById('swipeTests').append(d);let actionIndex=0;function setAction(i){actionIndex=(i+actions.length)%actions.length;d.setAttribute('aria-valuenow',actionIndex);d.setAttribute('aria-valuetext',actions[actionIndex])}d.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();setAction(actionIndex+1)}if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();setAction(actionIndex-1)}});d.addEventListener('click',()=>{if(actionIndex===0)openRoom('공지사항');else say(actions[actionIndex]+' 선택됨')});d.addEventListener('blur',()=>{actionIndex=0;d.setAttribute('aria-valuenow','0');d.setAttribute('aria-valuetext',initial)})}
-const variants4=[
-['sliderChannel29','시험 29, 처음 값 버튼','버튼','공지사항 채널, 아래로 쓸기 메뉴 시험 29'],
-['sliderChannel30','시험 30, 처음 값 버튼과 보이지 않는 문자','버튼\ufeff','공지사항 채널, 아래로 쓸기 메뉴 시험 30'],
-['sliderChannel31','시험 31, 이름 끝 버튼과 보이지 않는 처음 값','\ufeff','공지사항 채널 버튼, 아래로 쓸기 메뉴 시험 31'],
-['sliderChannel32','시험 32, 이름 끝 버튼과 단어 연결 문자','\u2060','공지사항 채널 버튼, 아래로 쓸기 메뉴 시험 32'],
-['sliderChannel33','시험 33, 종류 설명 버튼과 보이지 않는 처음 값','\ufeff','공지사항 채널, 아래로 쓸기 메뉴 시험 33','버튼']
-];
-for(const [id,label,initial,ariaLabel,roleDescription] of variants4){const d=document.createElement('div');d.id=id;d.className='channel';d.tabIndex=0;d.setAttribute('role','slider');d.setAttribute('aria-label',ariaLabel);d.setAttribute('aria-valuemin','0');d.setAttribute('aria-valuemax','4');d.setAttribute('aria-valuenow','0');d.setAttribute('aria-valuetext',initial);if(roleDescription)d.setAttribute('aria-roledescription',roleDescription);d.innerHTML='<span class="hash">#</span><span>공지사항</span><span class="unread">2</span>';document.getElementById('swipeTests').append(d);let actionIndex=0;function setAction(i){actionIndex=(i+actions.length)%actions.length;d.setAttribute('aria-valuenow',actionIndex);d.setAttribute('aria-valuetext',actions[actionIndex])}d.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();setAction(actionIndex+1)}if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();setAction(actionIndex-1)}});d.addEventListener('click',()=>{if(actionIndex===0)openRoom('공지사항');else say(actions[actionIndex]+' 선택됨')});d.addEventListener('blur',()=>{actionIndex=0;d.setAttribute('aria-valuenow','0');d.setAttribute('aria-valuetext',initial)})}
 if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
 </script>
 </body></html>
