@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5865f2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="장교조 채널">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>장교조 채널 프로토타입</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;background:#1e1f22;color:#f2f3f5}
+header{position:sticky;top:0;padding:calc(14px + env(safe-area-inset-top)) 18px 14px;background:#2b2d31;border-bottom:1px solid #111}
+h1{font-size:20px;margin:0}.hint{color:#b5bac1;font-size:14px;line-height:1.5;margin:8px 0 0}
+main{padding:12px}.category{color:#949ba4;font-size:13px;font-weight:700;margin:18px 8px 6px}
+.channel{display:flex;width:100%;align-items:center;gap:8px;border:0;border-radius:8px;padding:14px 12px;margin:2px 0;background:transparent;color:#dbdee1;font-size:17px;text-align:left;touch-action:pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.channel:active,.channel:focus-visible{background:#35373c;outline:2px solid #5865f2}.hash{color:#80848e;font-size:20px}.unread{margin-left:auto;background:#f23f43;color:white;border-radius:999px;padding:1px 7px;font-size:12px}
+#room{display:none;padding:18px}.back{border:0;border-radius:8px;padding:10px 14px;background:#5865f2;color:white;font-size:16px}
+.message{background:#2b2d31;border-radius:10px;padding:14px;margin:12px 0;line-height:1.55}.author{font-weight:700;color:#fff}
+dialog{border:0;border-radius:16px;padding:0;width:min(92vw,420px);background:#2b2d31;color:#f2f3f5;box-shadow:0 20px 60px #0009}
+dialog::backdrop{background:#0008}.menu-title{padding:18px 18px 8px;font-size:18px;font-weight:700}
+.menu button{display:block;width:100%;border:0;background:transparent;color:#f2f3f5;text-align:left;padding:15px 18px;font-size:16px}
+.menu button:active,.menu button:focus-visible{background:#35373c;outline:none}.danger{color:#f23f43!important}
+#status{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));background:#111;border:1px solid #444;border-radius:10px;padding:12px;display:none}
+</style>
+</head>
+<body>
+<header><h1 id="title">장교조 서버</h1><p class="hint">일반 터치: 채널 입장 · 길게 누르기: 팝업 메뉴 · 보이스오버 한 손가락 세 번 탭: 팝업 메뉴</p></header>
+<main id="list" aria-label="채널 목록"></main>
+<section id="room" aria-label="채널 화면"><button class="back" id="back">채널 목록으로</button><h2 id="roomTitle"></h2><div class="message"><span class="author">프로토타입</span><br>채널에 입장했습니다. 목록으로 돌아가 길게 누르기와 보이스오버 세 번 탭을 시험해 보세요.</div></section>
+<dialog id="menu" aria-labelledby="menuTitle"><div class="menu-title" id="menuTitle"></div><div class="menu" id="menuItems"></div></dialog>
+<div id="status" role="status" aria-live="polite"></div>
+<script>
+const channels=[['공지','공지사항',2],['공지','보도자료-성명-논평',0],['공지','입법예고',1],['업무','에이전트-협업',3],['업무','정책-브리핑',0],['업무','회의록',0],['소통','자유게시판',0],['소통','질문과-답변',0]];
+const list=document.querySelector('#list'),room=document.querySelector('#room'),menu=document.querySelector('#menu'),statusBox=document.querySelector('#status');
+let lastFocus=null,currentChannel='';
+function say(text){statusBox.textContent=text;statusBox.style.display='block';clearTimeout(say.t);say.t=setTimeout(()=>statusBox.style.display='none',3500)}
+function openRoom(name){currentChannel=name;list.style.display='none';room.style.display='block';document.querySelector('#roomTitle').textContent='# '+name;document.querySelector('#title').textContent='# '+name;document.querySelector('#back').focus()}
+document.querySelector('#back').onclick=()=>{room.style.display='none';list.style.display='block';document.querySelector('#title').textContent='장교조 서버';lastFocus?.focus()};
+function openMenu(name,button){currentChannel=name;lastFocus=button;document.querySelector('#menuTitle').textContent='# '+name+' 채널 메뉴';
+ const items=['닫기','읽음으로 표시','알림 설정','채널 고정','채널 이름 복사','채널 링크 복사','채널 설정','채널 삭제'];
+ document.querySelector('#menuItems').innerHTML=items.map((x,i)=>`<button class="${i===items.length-1?'danger':''}" data-action="${x}">${x}</button>`).join('');
+ menu.showModal();menu.querySelector('button').focus();
+ menu.querySelectorAll('button').forEach(b=>b.onclick=()=>{menu.close();say(name+' 채널: '+b.dataset.action+' 선택됨 (가상 메뉴)');lastFocus?.focus()});}
+menu.addEventListener('cancel',()=>setTimeout(()=>lastFocus?.focus(),0));
+let lastCategory='';
+for(const [cat,name,unread] of channels){
+ if(cat!==lastCategory){const h=document.createElement('div');h.className='category';h.textContent=cat;list.append(h);lastCategory=cat}
+ const b=document.createElement('button');b.className='channel';b.innerHTML=`<span class="hash">#</span><span>${name}</span>${unread?`<span class="unread">${unread}</span>`:''}`;
+ b.setAttribute('aria-label',`${name} 채널. 일반 활성화하면 입장하고, 길게 누르기 또는 보이스오버 세 번 탭하면 채널 메뉴가 열립니다.`);
+ let timer=null,startX=0,startY=0,longPressed=false,clicks=[],activateTimer=null;
+ b.addEventListener('pointerdown',e=>{longPressed=false;startX=e.clientX;startY=e.clientY;clearTimeout(timer);timer=setTimeout(()=>{longPressed=true;openMenu(name,b)},500)});
+ const cancel=()=>clearTimeout(timer);
+ b.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-startX,e.clientY-startY)>10)cancel()});
+ b.addEventListener('pointerup',cancel);b.addEventListener('pointercancel',cancel);b.addEventListener('contextmenu',e=>{e.preventDefault();openMenu(name,b)});
+ b.addEventListener('click',e=>{
+   if(longPressed){longPressed=false;return}
+   say(name+' 채널 입력 감지: click detail '+e.detail);const now=performance.now();clicks=clicks.filter(t=>now-t<900);clicks.push(now);
+   clearTimeout(activateTimer);
+   if(clicks.length>=3){clicks=[];openMenu(name,b);return}
+   activateTimer=setTimeout(()=>{clicks=[];openRoom(name)},650);
+ });
+ list.append(b);
+}
+if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+</script>
+</body></html>
