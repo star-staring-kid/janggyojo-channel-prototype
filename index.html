@@ -57,10 +57,7 @@ for(const [cat,name,unread] of channels){
  b.addEventListener('pointerup',cancel);b.addEventListener('pointercancel',cancel);b.addEventListener('contextmenu',e=>{e.preventDefault();openMenu(name,b)});
  b.addEventListener('click',e=>{
    if(longPressed){longPressed=false;return}
-   say(name+' 채널 입력 감지: click detail '+e.detail);const now=performance.now();clicks=clicks.filter(t=>now-t<900);clicks.push(now);
-   clearTimeout(activateTimer);
-   if(clicks.length>=3){clicks=[];openMenu(name,b);return}
-   activateTimer=setTimeout(()=>{clicks=[];openRoom(name)},650);
+   openRoom(name);
  });
  list.append(b);
 }
