@@ -81,6 +81,17 @@ const variants=[
 ['sliderChannel12','시험 12, 처음 값 없음 표시',{valuetext:'없음'}]
 ];
 for(const [id,label,opt] of variants){const d=document.createElement('div');d.id=id;d.className='channel';d.tabIndex=0;d.setAttribute('role',opt.role||'slider');d.setAttribute('aria-label','공지사항 채널, 아래로 쓸기 메뉴 '+label);d.setAttribute('aria-valuemin','0');d.setAttribute('aria-valuemax','4');d.setAttribute('aria-valuenow','0');d.setAttribute('aria-valuetext',opt.valuetext);if(opt.orientation)d.setAttribute('aria-orientation',opt.orientation);if('roledescription' in opt)d.setAttribute('aria-roledescription',opt.roledescription);d.innerHTML='<span class="hash">#</span><span>공지사항</span><span class="unread">2</span>';document.getElementById('swipeTests').append(d);let actionIndex=0;function setAction(i){actionIndex=(i+actions.length)%actions.length;d.setAttribute('aria-valuenow',actionIndex);d.setAttribute('aria-valuetext',actions[actionIndex])}d.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();setAction(actionIndex+1)}if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();setAction(actionIndex-1)}});d.addEventListener('click',()=>{if(actionIndex===0)openRoom('공지사항');else say(actions[actionIndex]+' 선택됨')})}
+const variants2=[
+['sliderChannel13','시험 13, 스크롤 막대 방식',{role:'scrollbar',valuetext:''}],
+['sliderChannel14','시험 14, 측정값 방식',{role:'meter',valuetext:''}],
+['sliderChannel15','시험 15, 진행 막대 방식',{role:'progressbar',valuetext:''}],
+['sliderChannel16','시험 16, 버튼에 값 붙임',{role:'button',valuetext:''}],
+['sliderChannel17','시험 17, 링크에 값 붙임',{role:'link',valuetext:''}],
+['sliderChannel18','시험 18, 읽기 전용 슬라이더',{valuetext:'',readonly:'true'}],
+['sliderChannel19','시험 19, 종류 설명 메뉴',{valuetext:'',roledescription:'메뉴'}],
+['sliderChannel20','시험 20, 종류 설명 버튼과 값 비움',{valuetext:'',roledescription:'버튼'}]
+];
+for(const [id,label,opt] of variants2){const d=document.createElement('div');d.id=id;d.className='channel';d.tabIndex=0;d.setAttribute('role',opt.role||'slider');d.setAttribute('aria-label','공지사항 채널, 아래로 쓸기 메뉴 '+label);d.setAttribute('aria-valuemin','0');d.setAttribute('aria-valuemax','4');d.setAttribute('aria-valuenow','0');d.setAttribute('aria-valuetext',opt.valuetext);if(opt.readonly)d.setAttribute('aria-readonly',opt.readonly);if(opt.roledescription)d.setAttribute('aria-roledescription',opt.roledescription);d.innerHTML='<span class="hash">#</span><span>공지사항</span><span class="unread">2</span>';document.getElementById('swipeTests').append(d);let actionIndex=0;function setAction(i){actionIndex=(i+actions.length)%actions.length;d.setAttribute('aria-valuenow',actionIndex);d.setAttribute('aria-valuetext',actions[actionIndex])}d.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();setAction(actionIndex+1)}if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();setAction(actionIndex-1)}});d.addEventListener('click',()=>{if(actionIndex===0)openRoom('공지사항');else say(actions[actionIndex]+' 선택됨')})}
 if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
 </script>
 </body></html>
