@@ -31,6 +31,7 @@ dialog::backdrop{background:#0008}.menu-title{padding:18px 18px 8px;font-size:18
 <main id="list" aria-label="채널 목록"></main>
 <section id="room" aria-label="채널 화면"><button class="back" id="back">채널 목록으로</button><h2 id="roomTitle"></h2><div class="message"><span class="author">프로토타입</span><br>채널에 입장했습니다. 목록으로 돌아가 길게 누르기와 보이스오버 세 번 탭을 시험해 보세요.</div></section>
 <dialog id="menu" aria-labelledby="menuTitle"><div class="menu-title" id="menuTitle"></div><div class="menu" id="menuItems"></div></dialog>
+<section aria-label="아래로 쓸기 메뉴 시험" style="padding:12px"><h2>아래로 쓸기 메뉴 시험</h2><p>첫째는 새 웹 표준 후보 방식, 둘째는 슬라이더 우회 방식입니다.</p><button id="ariaChannel" class="channel" aria-actions="actShare actMine actDelete actForward">공지사항 채널, 아래로 쓸기 메뉴 시험 1</button><div><button id="actShare">공유</button><button id="actMine">나에게</button><button id="actDelete">삭제</button><button id="actForward">전달</button></div><div id="sliderChannel" class="channel" role="slider" tabindex="0" aria-label="공지사항 채널, 아래로 쓸기 메뉴 시험 2" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" aria-valuetext="공유">공지사항 채널, 아래로 쓸기 메뉴 시험 2</div></section>
 <div id="status" role="status" aria-live="polite"></div>
 <script>
 const channels=[['공지','공지사항',2],['공지','보도자료-성명-논평',0],['공지','입법예고',1],['업무','에이전트-협업',3],['업무','정책-브리핑',0],['업무','회의록',0],['소통','자유게시판',0],['소통','질문과-답변',0]];
@@ -61,6 +62,11 @@ for(const [cat,name,unread] of channels){
  });
  list.append(b);
 }
+for(const id of ['actShare','actMine','actDelete','actForward']){const el=document.getElementById(id);el.onclick=()=>say(el.textContent+' 선택됨')}
+const slider=document.getElementById('sliderChannel');const actions=['공유','나에게','삭제','전달'];let actionIndex=0;
+function setAction(i){actionIndex=(i+actions.length)%actions.length;slider.setAttribute('aria-valuenow',actionIndex);slider.setAttribute('aria-valuetext',actions[actionIndex])}
+slider.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();setAction(actionIndex+1)}if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();setAction(actionIndex-1)}});
+slider.addEventListener('click',()=>say(actions[actionIndex]+' 선택됨'));
 if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
 </script>
 </body></html>
